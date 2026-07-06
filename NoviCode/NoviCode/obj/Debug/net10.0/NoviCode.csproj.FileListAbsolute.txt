@@ -1,0 +1,14 @@
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\bin\Debug\net10.0\NoviCode.exe
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\bin\Debug\net10.0\NoviCode.deps.json
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\bin\Debug\net10.0\NoviCode.runtimeconfig.json
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\bin\Debug\net10.0\NoviCode.dll
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\bin\Debug\net10.0\NoviCode.pdb
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.AssemblyInfoInputs.cache
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.AssemblyInfo.cs
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.csproj.CoreCompileInputs.cache
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.dll
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\refint\NoviCode.dll
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.pdb
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.genruntimeconfig.cache
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\ref\NoviCode.dll
