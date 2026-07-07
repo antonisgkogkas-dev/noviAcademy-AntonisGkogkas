@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NoviCode")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+63ae26dd635eaf13c7f25b6898e5a92912f45b2f")]
 [assembly: System.Reflection.AssemblyProductAttribute("NoviCode")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NoviCode")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

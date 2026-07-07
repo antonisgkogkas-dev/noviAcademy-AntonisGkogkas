@@ -12,3 +12,4 @@ C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\De
 C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.pdb
 C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.genruntimeconfig.cache
 C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\ref\NoviCode.dll
+C:\Users\HomePC\source\repos\noviAcademy-AntonisGkogkas\NoviCode\NoviCode\obj\Debug\net10.0\NoviCode.sourcelink.json
