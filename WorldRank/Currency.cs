@@ -1,7 +1,6 @@
 ﻿public enum Currency
 {
-    USD,
     EUR,
+    USD,
     GBP
-
 }
