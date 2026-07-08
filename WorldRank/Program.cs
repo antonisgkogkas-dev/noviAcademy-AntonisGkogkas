@@ -1,10 +1,26 @@
 ﻿using System;
 using System.Linq;
 using WorldRank;
+using Microsoft.Extensions.Logging;
+using NLog.Extensions.Logging;
+using WorldRank.Wallets;
 
 
+var loggerFactory = LoggerFactory.Create(builder =>
+{
+    builder.ClearProviders();
+    builder.SetMinimumLevel(LogLevel.Information);
+    builder.AddNLog();
+});
+
+
+ILogger<InMemoryWalletRepository> walletLogger = loggerFactory.CreateLogger<InMemoryWalletRepository>();
+
+
+IWalletRepository walletRepo = new InMemoryWalletRepository(walletLogger);
 IPlayerRepository playerRepo = new InMemoryPlayerRepository();
-IWalletRepository walletRepo = new InMemoryWalletRepository();
+
+
 
 while (true)
 {
