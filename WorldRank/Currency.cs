@@ -2,4 +2,6 @@
 {
     USD,
     EUR,
+    GBP
+
 }
