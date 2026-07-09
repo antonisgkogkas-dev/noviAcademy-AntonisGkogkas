@@ -1,9 +1,11 @@
-﻿using System;
-
-public interface IPlayer
+namespace WorldRank.Console
 {
-    public Guid Id { get; }
-    public string Name { get; }
-    public int Score { get; }
+	public interface IPlayer
+	{
+		int Id { get; }
+		string Name { get; }
+		int Score { get; }
 
+		void AddScore(int points);
+	}
 }

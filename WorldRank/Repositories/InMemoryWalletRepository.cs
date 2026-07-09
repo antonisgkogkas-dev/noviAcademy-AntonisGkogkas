@@ -1,28 +1,75 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+using NLog;
+using WorldRank.Console.Enums;
+using WorldRank.Console.Exceptions;
 
-public class InMemoryWalletRepository : IWalletRepository
+namespace WorldRank.Console
 {
-    
-    private readonly List<(Wallet Wallet, Guid PlayerId)> _wallets = new List<(Wallet, Guid)>();
+	public class InMemoryWalletRepository : IWalletRepository
+	{
+		private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
-    public void Add(Wallet wallet, Guid playerId) 
-    {
-        var existingWallets = GetByPlayerId(playerId);
-        if (existingWallets.Any(w => w.Currency == wallet.Currency))
-        {
-            Console.WriteLine($"P Player already has a { wallet.Currency} wallet !");
-            return;
-        }
+		private readonly List<Wallet> _wallets = new List<Wallet>();
 
-        _wallets.Add((wallet, playerId));
-    }
+		public void Add(Wallet wallet)
+		{
+			var exists = _wallets.Any(item => item.PlayerId == wallet.PlayerId && item.Currency == wallet.Currency);
 
-    public IEnumerable<Wallet> GetByPlayerId(Guid playerId) 
-    {
-        return _wallets
-            .Where(w => w.PlayerId == playerId)
-            .Select(w => w.Wallet);
-    }
+			if (exists)
+			{
+				throw new DuplicateWalletException(wallet.PlayerId, wallet.Currency);
+			}
+
+			_wallets.Add(wallet);
+			_logger.Info("Wallet created for player {PlayerId} in {Currency} with balance {Balance}", wallet.PlayerId, wallet.Currency, wallet.Balance);
+		}
+
+		public List<Wallet> GetAllWalletsByPlayerId(int playerId)
+		{
+			return _wallets.Where(item => item.PlayerId == playerId).ToList();
+		}
+
+		public void UpdateBalance(int playerId, Currency currency, decimal newBalance)
+		{
+			GetWallet(playerId, currency).SetBalance(newBalance);
+			_logger.Info("Player {PlayerId} {Currency} wallet balance set to {Balance}", playerId, currency, newBalance);
+		}
+
+		public void Deposit(int playerId, Currency currency, decimal amount)
+		{
+			var wallet = GetWallet(playerId, currency);
+			wallet.Deposit(amount);
+			_logger.Info("Deposited {Amount} to player {PlayerId} {Currency} wallet (balance {Balance})", amount, playerId, currency, wallet.Balance);
+		}
+
+		public void Withdraw(int playerId, Currency currency, decimal amount)
+		{
+			var wallet = GetWallet(playerId, currency);
+			wallet.Withdraw(amount);
+			_logger.Info("Withdrew {Amount} from player {PlayerId} {Currency} wallet (balance {Balance})", amount, playerId, currency, wallet.Balance);
+		}
+
+		public void Block(int playerId, Currency currency)
+		{
+			GetWallet(playerId, currency).Block();
+			_logger.Info("Player {PlayerId} {Currency} wallet blocked", playerId, currency);
+		}
+
+		public void Unblock(int playerId, Currency currency)
+		{
+			GetWallet(playerId, currency).Unblock();
+			_logger.Info("Player {PlayerId} {Currency} wallet unblocked", playerId, currency);
+		}
+
+		private Wallet GetWallet(int playerId, Currency currency)
+		{
+			var wallet = _wallets.SingleOrDefault(item => item.PlayerId == playerId && item.Currency == currency);
+
+			if (wallet is null)
+			{
+				throw new WalletNotFoundException(playerId, currency);
+			}
+
+			return wallet;
+		}
+	}
 }

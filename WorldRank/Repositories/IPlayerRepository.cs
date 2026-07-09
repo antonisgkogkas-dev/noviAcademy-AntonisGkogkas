@@ -1,13 +1,15 @@
-﻿using System.Collections.Generic;
-using System;
-using System.Linq;
-using WorldRank;
-
-
-public interface IPlayerRepository
+﻿namespace WorldRank.Console
 {
-    void AddPlayer(Player p);
-    Player FindPlayer(Guid playerId);
-    void deletePlayer(Guid   playerId);
-    IEnumerable<IGrouping<int, Player>> GrouplayersByScore();
+	public interface IPlayerRepository
+	{
+		void AddPlayer(Player player);
+
+		IEnumerable<Player> GetAllPlayers();
+
+		void DeletePlayer(int playerId);
+
+		Player? FindPlayer(int playerId);
+
+		IEnumerable<IGrouping<int, Player>> GroupPlayersByScore();
+	}
 }

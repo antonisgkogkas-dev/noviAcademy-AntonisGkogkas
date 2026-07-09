@@ -1,28 +1,29 @@
-﻿namespace WorldRank;
+using WorldRank.Console.Enums;
+
+namespace WorldRank.Console;
 
 public class Player : IPlayer
 {
-    public Guid Id { get; }
-    public string Name { get; }
-    public int Score { get; private set; }
+	public int Id { get; }
+	public string Name { get; private set; }
+	public int Score { get; private set; }
+	public Player(int id, string name)
+	{
+		if (string.IsNullOrWhiteSpace(name))
+			throw new ArgumentException("Name cannot be empty.", nameof(name));
 
-    public Player(string name)
-    {
-        if (string.IsNullOrEmpty(name))
-            throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+		Id = id;
+		Name = name;
+		Score = 0;
+	}
 
-        Id = Guid.NewGuid();
-        Name = name;
-    }
+	public void AddScore(int points)
+	{
+		if (points < 0)
+			throw new ArgumentOutOfRangeException(nameof(points), "Points cannot be negative.");
 
-    public void UpdateScore(int newScore)
-    {
-        if (newScore < 0)
-            throw new ArgumentOutOfRangeException(nameof(newScore), "Score cannot be negative.");
+		Score += points;
+	}
 
-        Score = newScore;
-    }
-
-    public override string ToString() =>
-            $"[{Id}] {Name} - Score: {Score}";
+	public override string ToString() => $"[{Id}] {Name} - Score: {Score}";
 }
