@@ -1,6 +1,9 @@
 using WorldRank.Console.Enums;
+using WorldRank.Console.Exceptions;
+using WorldRank.Domain;
+using WorldRank.Domain.Entities;
 
-namespace WorldRank.Console
+namespace WorldRank.Application.Interfaces
 {
 	public interface IWalletRepository
 	{

@@ -1,7 +1,11 @@
 using NLog;
+using WorldRank.Application.Interfaces;
 using WorldRank.Console;
 using WorldRank.Console.Enums;
 using WorldRank.Console.Exceptions;
+using WorldRank.Domain.Entities;
+using WorldRank.Infrastructure.Repositories;
+
 
 var logger = LogManager.GetCurrentClassLogger();
 

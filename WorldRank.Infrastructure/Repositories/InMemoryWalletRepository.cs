@@ -1,8 +1,11 @@
 using NLog;
+using WorldRank.Application.Interfaces;
 using WorldRank.Console.Enums;
 using WorldRank.Console.Exceptions;
+using WorldRank.Domain;
+using WorldRank.Domain.Entities;
 
-namespace WorldRank.Console
+namespace WorldRank.Infrastructure.Repositories
 {
 	public class InMemoryWalletRepository : IWalletRepository
 	{
