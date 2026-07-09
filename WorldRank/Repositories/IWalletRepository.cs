@@ -1,9 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using WorldRank.Console.Enums;
 
-public interface IWalletRepository
+namespace WorldRank.Console
 {
-    void Add(Wallet wallet, Guid playerId);
-    IEnumerable<Wallet> GetByPlayerId(Guid playerId);
+	public interface IWalletRepository
+	{
+		void Add(Wallet wallet);
+
+		List<Wallet> GetAllWalletsByPlayerId(int playerId);
+
+		void UpdateBalance(int playerId, Currency currency, decimal newBalance);
+
+		void Deposit(int playerId, Currency currency, decimal amount);
+
+		void Withdraw(int playerId, Currency currency, decimal amount);
+
+		void Block(int playerId, Currency currency);
+
+		void Unblock(int playerId, Currency currency);
+	}
 }
