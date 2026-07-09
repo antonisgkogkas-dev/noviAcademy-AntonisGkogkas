@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using WorldRank.Console.Enums;
 using WorldRank.Console.Exceptions;
 
@@ -59,6 +60,19 @@ namespace WorldRank.Domain.Entities
 			Balance = newBalance;
 		}
 
-		public override string ToString() => $"Balance -> {Balance} Currency -> {Currency} IsBlocked -> {IsBlocked}";
+		public void AddFunds(decimal amount) => Deposit(amount);
+
+        public void SubtractFunds(decimal amount) => Withdraw(amount);
+
+		public void ForceSubtractFunds(decimal amount)
+		{
+			if(amount <= 0)
+				throw new InvalidAmountException(amount);
+			if (IsBlocked)
+				throw new WalletBlockedException(Currency);
+			Balance -= amount;
+        }
+
+        public override string ToString() => $"Balance -> {Balance} Currency -> {Currency} IsBlocked -> {IsBlocked}";
 	}
 }
