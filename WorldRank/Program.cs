@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using WorldRank.Application.Interfaces;
 using WorldRank.Console;
@@ -8,6 +9,8 @@ using WorldRank.Infrastructure.Repositories;
 
 
 var logger = LogManager.GetCurrentClassLogger();
+
+   
 
 //Wallets are stored in their own repository and reference the player via PlayerId
 IWalletRepository walletRepository = new InMemoryWalletRepository();

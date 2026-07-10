@@ -1,5 +1,3 @@
-using WorldRank.Console.Enums;
-
 namespace WorldRank.Domain.Entities;
 
 public class Player : IPlayer
