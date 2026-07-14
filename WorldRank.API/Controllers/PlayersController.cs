@@ -2,13 +2,13 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using WorldRank.Application.DTOs;
 using WorldRank.Application.Interfaces;
-using WorldRank.Domain.Entities;
 
 namespace WorldRank.API.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")] 
+    [Route("api/[controller]")]
     public class PlayersController : ControllerBase
     {
         private readonly IPlayerService _playerService;
@@ -19,12 +19,14 @@ namespace WorldRank.API.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Player player, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] CreatePlayerRequest request, CancellationToken cancellationToken)
         {
             try
             {
-                await _playerService.AddPlayerAsync(player, cancellationToken);
-                return CreatedAtAction(nameof(GetById), new { id = player.Id }, player);
+
+                var result = await _playerService.AddPlayerAsync(request, cancellationToken);
+
+                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
             }
             catch (Exception ex)
             {
@@ -46,7 +48,7 @@ namespace WorldRank.API.Controllers
             }
         }
 
-        [HttpGet("{id:int}")] 
+        [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         {
             try

@@ -2,30 +2,44 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using WorldRank.Application.Services;
-using WorldRank.Domain.Entities;
+using WorldRank.Application.DTOs;
+using WorldRank.Application.Interfaces;
 using WorldRank.Domain.Enums;
 
 namespace WorldRank.API.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/[controller]")]
     public class WalletsController : ControllerBase
     {
-        private readonly WalletService _walletService;
+        private readonly IWalletService _walletService;
 
-        public WalletsController(WalletService walletService)
+        public WalletsController(IWalletService walletService)
         {
             _walletService = walletService;
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Wallet wallet, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] CreateWalletRequest request, CancellationToken cancellationToken)
         {
             try
             {
-                await _walletService.AddAsync(wallet, cancellationToken);
-                return CreatedAtAction(nameof(GetById), new { id = wallet.Id }, wallet);
+                var result = await _walletService.AddAsync(request, cancellationToken);
+                return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpGet("player/{playerId:int}")]
+        public async Task<IActionResult> GetByPlayerId(int playerId, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var result = await _walletService.GetAllWalletsByPlayerIdAsync(playerId, cancellationToken);
+                return Ok(result);
             }
             catch (Exception ex)
             {
@@ -49,21 +63,59 @@ namespace WorldRank.API.Controllers
             }
         }
 
-        
-        [HttpPost("{id:int}/deposit")]
-        public async Task<IActionResult> Deposit(int id, [FromBody] decimal amount, CancellationToken cancellationToken)
+        [HttpPost("{playerId:int}/{currency}/deposit")]
+        public async Task<IActionResult> Deposit(int playerId, Currency currency, [FromBody] decimal amount, CancellationToken cancellationToken)
         {
             try
             {
-                var wallet = await _walletService.GetWalletByIdAsync(id, cancellationToken);
-                if (wallet == null) return NotFound();
-
-                await _walletService.DepositAsync(wallet.PlayerId, wallet.Currency, amount, cancellationToken);
-                return Ok();
+                await _walletService.DepositAsync(playerId, currency, amount, cancellationToken);
+                return NoContent();
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpPost("{playerId:int}/{currency}/withdraw")]
+        public async Task<IActionResult> Withdraw(int playerId, Currency currency, [FromBody] decimal amount, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _walletService.WithdrawAsync(playerId, currency, amount, cancellationToken);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpPost("{playerId:int}/{currency}/block")]
+        public async Task<IActionResult> Block(int playerId, Currency currency, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _walletService.BlockAsync(playerId, currency, cancellationToken);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpPost("{playerId:int}/{currency}/unblock")]
+        public async Task<IActionResult> Unblock(int playerId, Currency currency, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _walletService.UnblockAsync(playerId, currency, cancellationToken);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, ex.Message);
             }
         }
     }

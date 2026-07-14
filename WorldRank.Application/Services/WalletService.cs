@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using WorldRank.Application.DTOs;
 using WorldRank.Application.Interfaces;
 using WorldRank.Domain.Entities;
 using WorldRank.Domain.Enums;
@@ -12,7 +14,6 @@ public class WalletService : IWalletService
 {
     private readonly IWalletRepository _walletRepository;
     private readonly ICache _cache;
-    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
     public WalletService(IWalletRepository walletRepository, ICache cache)
     {
@@ -20,84 +21,113 @@ public class WalletService : IWalletService
         _cache = cache;
     }
 
-    public async Task AddAsync(Wallet wallet, CancellationToken cancellationToken)
+    public async Task<WalletResponse> AddAsync(CreateWalletRequest request, CancellationToken cancellationToken)
     {
+
+        var wallet = new Wallet(
+        request.PlayerId,
+        request.Currency,
+        request.Balance,
+        request.IsBlocked
+        );
+
         await _walletRepository.AddAsync(wallet, cancellationToken);
-        await _cache.SetAsync($"wallet:{wallet.Id}", wallet, CacheTtl, cancellationToken);
-        await _cache.RemoveAsync($"wallets:player:{wallet.PlayerId}", cancellationToken);
+        await _cache.RemoveAsync($"Wallets_Player_{request.PlayerId}", cancellationToken);
+
+        return MapToResponse(wallet);
     }
 
-    public async Task<Wallet?> GetWalletByIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<List<WalletResponse>> GetAllWalletsByPlayerIdAsync(int playerId, CancellationToken cancellationToken)
     {
-        string cacheKey = $"wallet:{id}";
-        var cached = await _cache.GetAsync<Wallet>(cacheKey, cancellationToken);
-        if (cached != null) return cached;
+        var cacheKey = $"Wallets_Player_{playerId}";
 
-        var wallet = await _walletRepository.GetWalletByIdAsync(id, cancellationToken);
-        if (wallet != null)
-        {
-            await _cache.SetAsync(cacheKey, wallet, CacheTtl, cancellationToken);
-        }
-        return wallet;
-    }
-
-    public async Task<List<Wallet>> GetAllWalletsByPlayerIdAsync(int playerId, CancellationToken cancellationToken)
-    {
-        string cacheKey = $"wallets:player:{playerId}";
         var cached = await _cache.GetAsync<List<Wallet>>(cacheKey, cancellationToken);
-        if (cached != null) return cached;
+        if (cached != null)
+        {
+            return cached.Select(MapToResponse).ToList();
+        }
 
         var wallets = await _walletRepository.GetAllWalletsByPlayerIdAsync(playerId, cancellationToken);
-        await _cache.SetAsync(cacheKey, wallets, CacheTtl, cancellationToken);
-        return wallets;
+        await _cache.SetAsync(cacheKey, wallets, TimeSpan.FromMinutes(5), cancellationToken);
+
+        return wallets.Select(MapToResponse).ToList();
     }
 
-    public async Task<Wallet?> GetWalletAsync(int playerId, Currency currency, CancellationToken cancellationToken)
+    public async Task<WalletResponse?> GetWalletAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
-        string cacheKey = $"wallet:{playerId}:{currency}";
+        var cacheKey = $"Wallet_{playerId}_{currency}";
+
         var cached = await _cache.GetAsync<Wallet>(cacheKey, cancellationToken);
-        if (cached != null) return cached;
+        if (cached != null)
+        {
+            return MapToResponse(cached);
+        }
 
         var wallet = await _walletRepository.GetWalletAsync(playerId, currency, cancellationToken);
-        if (wallet != null)
+        if (wallet == null) return null;
+
+        await _cache.SetAsync(cacheKey, wallet, TimeSpan.FromMinutes(5), cancellationToken);
+
+        return MapToResponse(wallet);
+    }
+
+    public async Task<WalletResponse?> GetWalletByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        var cacheKey = $"Wallet_Id_{id}";
+
+        var cached = await _cache.GetAsync<Wallet>(cacheKey, cancellationToken);
+        if (cached != null)
         {
-            await _cache.SetAsync(cacheKey, wallet, CacheTtl, cancellationToken);
+            return MapToResponse(cached);
         }
-        return wallet;
+
+        var wallet = await _walletRepository.GetWalletByIdAsync(id, cancellationToken);
+        if (wallet == null) return null;
+
+        await _cache.SetAsync(cacheKey, wallet, TimeSpan.FromMinutes(5), cancellationToken);
+
+        return MapToResponse(wallet);
     }
 
     public async Task DepositAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
     {
         await _walletRepository.DepositAsync(playerId, currency, amount, cancellationToken);
-        await InvalidateAndWriteThrough(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
     }
 
     public async Task WithdrawAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
     {
         await _walletRepository.WithdrawAsync(playerId, currency, amount, cancellationToken);
-        await InvalidateAndWriteThrough(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
     }
 
     public async Task BlockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
         await _walletRepository.BlockAsync(playerId, currency, cancellationToken);
-        await InvalidateAndWriteThrough(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
     }
 
     public async Task UnblockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
         await _walletRepository.UnblockAsync(playerId, currency, cancellationToken);
-        await InvalidateAndWriteThrough(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
     }
 
-    private async Task InvalidateAndWriteThrough(int playerId, Currency currency, CancellationToken cancellationToken)
+    private async Task InvalidateCacheAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
-        var updatedWallet = await _walletRepository.GetWalletAsync(playerId, currency, cancellationToken);
-        if (updatedWallet != null)
+        await _cache.RemoveAsync($"Wallets_Player_{playerId}", cancellationToken);
+        await _cache.RemoveAsync($"Wallet_{playerId}_{currency}", cancellationToken);
+    }
+
+    private static WalletResponse MapToResponse(Wallet wallet)
+    {
+        return new WalletResponse
         {
-            await _cache.SetAsync($"wallet:{updatedWallet.Id}", updatedWallet, CacheTtl, cancellationToken);
-            await _cache.SetAsync($"wallet:{playerId}:{currency}", updatedWallet, CacheTtl, cancellationToken);
-        }
-        await _cache.RemoveAsync($"wallets:player:{playerId}", cancellationToken);
+            Id = wallet.Id,
+            PlayerId = wallet.PlayerId,
+            Currency = wallet.Currency,
+            Balance = wallet.Balance,
+            IsBlocked = wallet.IsBlocked
+        };
     }
 }

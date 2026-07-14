@@ -21,7 +21,7 @@ public class MemoryCacheStore : ICache
         {
             return Task.FromResult(value);
         }
-        return Task.FromResult(default(T?));
+        return Task.FromResult(default(T));
     }
 
     public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
@@ -30,6 +30,10 @@ public class MemoryCacheStore : ICache
         if (expiration.HasValue)
         {
             options.AbsoluteExpirationRelativeToNow = expiration.Value;
+        }
+        else
+        {
+            options.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5); // Default TTL 5 λεπτά
         }
 
         _memoryCache.Set(key, value, options);
