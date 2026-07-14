@@ -1,16 +1,16 @@
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using WorldRank.Domain.Entities;
 
 namespace WorldRank.Application.Interfaces;
 
 public interface IPlayerRepository
 {
-	void AddPlayer(Player player);
-
-	IEnumerable<Player> GetAllPlayers();
-
-	void DeletePlayer(int playerId);
-
-	Player? FindPlayer(int playerId);
-
-	IEnumerable<IGrouping<int, Player>> GroupPlayersByScore();
+    Task AddPlayerAsync(Player player, CancellationToken cancellationToken);
+    Task<IEnumerable<Player>> GetAllPlayersAsync(CancellationToken cancellationToken);
+    Task<Player?> FindPlayerAsync(int id, CancellationToken cancellationToken);
+    Task DeletePlayerAsync(int id, CancellationToken cancellationToken);
+    Task<IEnumerable<IGrouping<int, Player>>> GroupPlayersByScoreAsync(CancellationToken cancellationToken);
 }

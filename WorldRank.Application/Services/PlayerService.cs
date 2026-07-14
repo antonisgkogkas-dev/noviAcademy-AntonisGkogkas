@@ -1,117 +1,60 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using WorldRank.Application.Interfaces;
 using WorldRank.Domain.Entities;
 
 namespace WorldRank.Application.Services;
 
-public class PlayerService
+public class PlayerService : IPlayerService
 {
-	private readonly IPlayerRepository _playerRepository;
+    private readonly IPlayerRepository _playerRepository;
+    private readonly ICache _cache;
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
-	public PlayerService(IPlayerRepository playerRepository)
-	{
-		_playerRepository = playerRepository;
-	}
+    public PlayerService(IPlayerRepository playerRepository, ICache cache)
+    {
+        _playerRepository = playerRepository;
+        _cache = cache;
+    }
 
-	public void AddPlayer()
-	{
-		Console.Write("Name: ");
-		var name = Console.ReadLine();
-		if (string.IsNullOrWhiteSpace(name))
-		{
-			Console.WriteLine("Name cannot be empty.");
-			return;
-		}
+    public async Task AddPlayerAsync(Player player, CancellationToken cancellationToken)
+    {
+        await _playerRepository.AddPlayerAsync(player, cancellationToken);
+        await _cache.SetAsync($"player:{player.Id}", player, CacheTtl, cancellationToken);
+        await _cache.RemoveAsync("players:all", cancellationToken);
+    }
 
-		Console.Write("Score: ");
-		var scoreInput = Console.ReadLine();
-		if (!int.TryParse(scoreInput, out var score))
-		{
-			Console.WriteLine("Score must be a whole number.");
-			return;
-		}
+    public async Task<IEnumerable<Player>> GetAllPlayersAsync(CancellationToken cancellationToken)
+    {
+        const string cacheKey = "players:all";
+        var cached = await _cache.GetAsync<IEnumerable<Player>>(cacheKey, cancellationToken);
+        if (cached != null) return cached;
 
-		var player = new Player(GeneratePlayerId(), name);
-		player.AddScore(score);
-		_playerRepository.AddPlayer(player);
-		Console.WriteLine("Player added successfully.");
-	}
+        var players = await _playerRepository.GetAllPlayersAsync(cancellationToken);
+        await _cache.SetAsync(cacheKey, players, CacheTtl, cancellationToken);
+        return players;
+    }
 
-	public void ListPlayers()
-	{
-		var all = _playerRepository.GetAllPlayers().ToList();
+    public async Task<Player?> FindPlayerAsync(int id, CancellationToken cancellationToken)
+    {
+        string cacheKey = $"player:{id}";
+        var cached = await _cache.GetAsync<Player>(cacheKey, cancellationToken);
+        if (cached != null) return cached;
 
-		if (all.Count == 0)
-		{
-			Console.WriteLine("No players registered.");
-			return;
-		}
+        var player = await _playerRepository.FindPlayerAsync(id, cancellationToken);
+        if (player != null)
+        {
+            await _cache.SetAsync(cacheKey, player, CacheTtl, cancellationToken);
+        }
+        return player;
+    }
 
-		foreach (var player in all)
-			Console.WriteLine(player);
-	}
-
-	public void ListPlayersByScore()
-	{
-		var groups = _playerRepository.GroupPlayersByScore().ToList();
-
-		if (groups.Count == 0)
-		{
-			Console.WriteLine("No players registered.");
-			return;
-		}
-
-		foreach (var group in groups)
-		{
-			Console.WriteLine($"Score {group.Key}:");
-			foreach (var player in group)
-				Console.WriteLine($"  {player}");
-		}
-	}
-
-	public void FindPlayerByName()
-	{
-		Console.Write("Search by name: ");
-		var term = Console.ReadLine() ?? string.Empty;
-
-		var player = _playerRepository.GetAllPlayers()
-			.FirstOrDefault(p => p.Name.Equals(term, StringComparison.OrdinalIgnoreCase));
-
-		Console.WriteLine(player is null ? "No player found." : player.ToString());
-	}
-
-	public void FindPlayerById()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
-
-		var player = _playerRepository.FindPlayer(playerId.Value);
-
-		Console.WriteLine(player is null ? "No player found." : player.ToString());
-	}
-
-	public void DeletePlayer()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
-
-		_playerRepository.DeletePlayer(playerId.Value);
-		Console.WriteLine("Player deleted (if it existed).");
-	}
-
-	// Generates a random, unique player id (avoids collisions with already-registered players).
-	private int GeneratePlayerId()
-	{
-		var existingIds = _playerRepository.GetAllPlayers().Select(p => p.Id).ToHashSet();
-
-		int id;
-		do
-		{
-			id = Random.Shared.Next(1, int.MaxValue);
-		}
-		while (existingIds.Contains(id));
-
-		return id;
-	}
+    public async Task DeletePlayerAsync(int id, CancellationToken cancellationToken)
+    {
+        await _playerRepository.DeletePlayerAsync(id, cancellationToken);
+        await _cache.RemoveAsync($"player:{id}", cancellationToken);
+        await _cache.RemoveAsync("players:all", cancellationToken);
+    }
 }

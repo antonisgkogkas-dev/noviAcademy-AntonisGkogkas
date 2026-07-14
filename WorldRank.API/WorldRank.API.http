@@ -1,0 +1,5 @@
+@WorldRank.API_HostAddress = http://localhost:5020
+
+### Get All Players
+GET {{WorldRank.API_HostAddress}}/players
+Accept: application/json
