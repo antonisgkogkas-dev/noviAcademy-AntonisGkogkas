@@ -1,10 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using WorldRank.Domain.Entities;
-using WorldRank.Domain.Enums; 
+using WorldRank.Domain.Enums;
 using WorldRank.Application.Interfaces;
-using WorldRank.Infrastructure.Persistence.Context; 
+using WorldRank.Infrastructure.Persistence.Context;
 
 namespace WorldRank.Infrastructure.Persistence.Repositories;
 
@@ -17,73 +19,78 @@ public class DBWalletRepository : IWalletRepository
         _context = context;
     }
 
-    public void Add(Wallet wallet)
+    public async Task AddAsync(Wallet wallet, CancellationToken cancellationToken)
     {
-        _context.Wallets.Add(wallet);
-        _context.SaveChanges();
+        await _context.Wallets.AddAsync(wallet, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public List<Wallet> GetAllWalletsByPlayerId(int playerId)
+    public async Task<List<Wallet>> GetAllWalletsByPlayerIdAsync(int playerId, CancellationToken cancellationToken)
     {
-        return _context.Wallets
-        .AsNoTracking()
-        .Where(w => w.PlayerId == playerId)
-        .ToList();
+        return await _context.Wallets
+            .AsNoTracking()
+            .Where(w => w.PlayerId == playerId)
+            .ToListAsync(cancellationToken);
     }
 
-    public Wallet GetWallet(int playerId, Currency currency)
+    public async Task<Wallet?> GetWalletAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
-        return _context.Wallets
-            .FirstOrDefault(w => w.PlayerId == playerId && w.Currency == currency);
+        return await _context.Wallets
+            .FirstOrDefaultAsync(w => w.PlayerId == playerId && w.Currency == currency, cancellationToken);
     }
 
-    public void UpdateBalance(int playerId, Currency currency, decimal amount)
+    public async Task UpdateBalanceAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
     {
-        var wallet = GetWallet(playerId, currency);
+        var wallet = await GetWalletAsync(playerId, currency, cancellationToken);
         if (wallet != null)
         {
             wallet.SetBalance(amount);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
-    public void Deposit(int playerId, Currency currency, decimal amount)
+    public async Task DepositAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
     {
-        var wallet = GetWallet(playerId, currency);
+        var wallet = await GetWalletAsync(playerId, currency, cancellationToken);
         if (wallet != null)
         {
             wallet.Deposit(amount);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
-    public void Withdraw(int playerId, Currency currency, decimal amount)
+    public async Task WithdrawAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
     {
-        var wallet = GetWallet(playerId, currency);
+        var wallet = await GetWalletAsync(playerId, currency, cancellationToken);
         if (wallet != null)
         {
             wallet.Withdraw(amount);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
-    public void Block(int playerId, Currency currency)
+    public async Task BlockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
-        var wallet = GetWallet(playerId, currency);
+        var wallet = await GetWalletAsync(playerId, currency, cancellationToken);
         if (wallet != null)
         {
             wallet.Block();
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
-    public void Unblock(int playerId, Currency currency)
+    public async Task UnblockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
     {
-        var wallet = GetWallet(playerId, currency);
+        var wallet = await GetWalletAsync(playerId, currency, cancellationToken);
         if (wallet != null)
         {
             wallet.Unblock();
-            _context.SaveChanges();
+            await _context.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    public async Task<Wallet?> GetWalletByIdAsync(int Id, CancellationToken cancellationToken)
+    {
+        return await _context.Wallets.FirstOrDefaultAsync(w => w.Id == Id, cancellationToken);
     }
 }

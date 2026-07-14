@@ -1,8 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using WorldRank.Application.Interfaces; 
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using WorldRank.Domain.Entities;
+using WorldRank.Application.Interfaces;
 using WorldRank.Infrastructure.Persistence.Context;
 
 namespace WorldRank.Infrastructure.Persistence.Repositories;
@@ -16,34 +18,35 @@ public class DBPlayerRepository : IPlayerRepository
         _context = context;
     }
 
-    public void AddPlayer(Player player)
+    public async Task AddPlayerAsync(Player player, CancellationToken cancellationToken)
     {
-        _context.Players.Add(player);
-        _context.SaveChanges(); 
+        await _context.Players.AddAsync(player, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public IEnumerable<Player> GetAllPlayers()
+    public async Task<IEnumerable<Player>> GetAllPlayersAsync(CancellationToken cancellationToken)
     {
-        return _context.Players.AsNoTracking().ToList();
+        return await _context.Players.AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    public Player? FindPlayer(int id)
+    public async Task<Player?> FindPlayerAsync(int id, CancellationToken cancellationToken)
     {
-        return _context.Players.FirstOrDefault(p => p.Id == id);
+        return await _context.Players.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
-    public void DeletePlayer(int id)
+    public async Task DeletePlayerAsync(int id, CancellationToken cancellationToken)
     {
-        var player = _context.Players.FirstOrDefault(p => p.Id == id);
+        var player = await _context.Players.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         if (player != null)
         {
             _context.Players.Remove(player);
-            _context.SaveChanges(); 
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 
-    public IEnumerable<IGrouping<int, Player>> GroupPlayersByScore()
+    public async Task<IEnumerable<IGrouping<int, Player>>> GroupPlayersByScoreAsync(CancellationToken cancellationToken)
     {
-        return _context.Players.AsNoTracking().ToList().GroupBy(p => p.Score);
+        var players = await _context.Players.AsNoTracking().ToListAsync(cancellationToken);
+        return players.GroupBy(p => p.Score);
     }
 }

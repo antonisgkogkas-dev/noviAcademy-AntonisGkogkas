@@ -27,9 +27,11 @@ public partial class WorldRankDbContext : DbContext
         modelBuilder.Entity<Wallet>(x =>
         {
             x.ToTable("Wallets");
-            x.HasKey(w => new { w.PlayerId, w.Currency });
+            x.HasKey(w => w.Id);
+            x.Property(w => w.Id).ValueGeneratedOnAdd();
             x.Property(w => w.Balance).HasColumnType("decimal(18,2)").IsRequired();
             x.Property(w => w.IsBlocked).IsRequired();
+            x.HasIndex(w => new { w.PlayerId, w.Currency }).IsUnique();
             x.HasOne<Player>()
              .WithMany() 
              .HasForeignKey(w => w.PlayerId)

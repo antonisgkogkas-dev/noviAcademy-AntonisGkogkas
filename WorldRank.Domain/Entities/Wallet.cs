@@ -5,7 +5,8 @@ namespace WorldRank.Domain.Entities;
 
 public class Wallet : IWallet
 {
-	public Currency Currency { get; }
+    public int Id { get; private set; }
+    public Currency Currency { get; }
 	public int PlayerId { get; }
 	public decimal Balance { get; private set; }
 	public bool IsBlocked { get; private set; }

@@ -1,224 +1,133 @@
-using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using WorldRank.Application.DTOs;
 using WorldRank.Application.Interfaces;
-using WorldRank.Application.Strategies;
 using WorldRank.Domain.Entities;
-using WorldRank.Domain.Exceptions;
+using WorldRank.Domain.Enums;
 
 namespace WorldRank.Application.Services;
 
-public class WalletService
+public class WalletService : IWalletService
 {
-	private readonly IWalletRepository _walletRepository;
-	private readonly IPlayerRepository _playerRepository;
-	private readonly ILogger<WalletService> _logger;
-	private readonly IReadOnlyDictionary<FundsOperation, IFundsStrategy> _fundsStrategies;
+    private readonly IWalletRepository _walletRepository;
+    private readonly ICache _cache;
 
-	public WalletService(
-		IWalletRepository walletRepository,
-		IPlayerRepository playerRepository,
-		IEnumerable<IFundsStrategy> strategies,
-		ILogger<WalletService> logger)
-	{
-		_walletRepository = walletRepository;
-		_playerRepository = playerRepository;
-		_logger = logger;
+    public WalletService(IWalletRepository walletRepository, ICache cache)
+    {
+        _walletRepository = walletRepository;
+        _cache = cache;
+    }
 
-		// Index every registered strategy by the operation it implements.
-		_fundsStrategies = strategies.ToDictionary(strategy => strategy.Operation);
-	}
+    public async Task<WalletResponse> AddAsync(CreateWalletRequest request, CancellationToken cancellationToken)
+    {
 
-	public void AddWalletToPlayer()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+        var wallet = new Wallet(
+        request.PlayerId,
+        request.Currency,
+        request.Balance,
+        request.IsBlocked
+        );
 
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
+        await _walletRepository.AddAsync(wallet, cancellationToken);
+        await _cache.RemoveAsync($"Wallets_Player_{request.PlayerId}", cancellationToken);
 
-		var balance = Prompts.PromptAmount("Initial balance");
-		if (balance is null)
-			return;
+        return MapToResponse(wallet);
+    }
 
-		try
-		{
-			if (_playerRepository.FindPlayer(playerId.Value) is null)
-				throw new PlayerNotFoundException(playerId.Value);
+    public async Task<List<WalletResponse>> GetAllWalletsByPlayerIdAsync(int playerId, CancellationToken cancellationToken)
+    {
+        var cacheKey = $"Wallets_Player_{playerId}";
 
-			var wallet = new Wallet(playerId.Value, currency.Value, balance.Value);
-			_walletRepository.Add(wallet);
-			Console.WriteLine("Wallet added successfully.");
-		}
-		catch (PlayerNotFoundException ex)
-		{
-			_logger.LogWarning(ex, "Could not add wallet, player {PlayerId} not found", playerId);
-			Console.WriteLine($"Error: {ex.Message}");
-		}
-		catch (WalletException ex)
-		{
-			_logger.LogWarning(ex, "Could not add wallet for player {PlayerId} in {Currency}", playerId, currency);
-			Console.WriteLine($"Error: {ex.Message}");
-		}
-	}
+        var cached = await _cache.GetAsync<List<Wallet>>(cacheKey, cancellationToken);
+        if (cached != null)
+        {
+            return cached.Select(MapToResponse).ToList();
+        }
 
-	public void GetWalletsOfPlayer()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+        var wallets = await _walletRepository.GetAllWalletsByPlayerIdAsync(playerId, cancellationToken);
+        await _cache.SetAsync(cacheKey, wallets, TimeSpan.FromMinutes(5), cancellationToken);
 
-		var wallets = _walletRepository.GetAllWalletsByPlayerId(playerId.Value);
+        return wallets.Select(MapToResponse).ToList();
+    }
 
-		if (wallets.Count == 0)
-		{
-			Console.WriteLine("No wallets found for this player.");
-			return;
-		}
+    public async Task<WalletResponse?> GetWalletAsync(int playerId, Currency currency, CancellationToken cancellationToken)
+    {
+        var cacheKey = $"Wallet_{playerId}_{currency}";
 
-		foreach (var wallet in wallets)
-			Console.WriteLine($"Wallet Number {wallets.IndexOf(wallet)} {wallet}");
-	}
+        var cached = await _cache.GetAsync<Wallet>(cacheKey, cancellationToken);
+        if (cached != null)
+        {
+            return MapToResponse(cached);
+        }
 
-	public void DepositToWallet()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+        var wallet = await _walletRepository.GetWalletAsync(playerId, currency, cancellationToken);
+        if (wallet == null) return null;
 
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
+        await _cache.SetAsync(cacheKey, wallet, TimeSpan.FromMinutes(5), cancellationToken);
 
-		var amount = Prompts.PromptAmount("Amount to deposit");
-		if (amount is null)
-			return;
+        return MapToResponse(wallet);
+    }
 
-		RunWalletOperation(() =>
-		{
-			_walletRepository.Deposit(playerId.Value, currency.Value, amount.Value);
-			Console.WriteLine("Deposit successful.");
-		});
-	}
+    public async Task<WalletResponse?> GetWalletByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        var cacheKey = $"Wallet_Id_{id}";
 
-	public void WithdrawFromWallet()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+        var cached = await _cache.GetAsync<Wallet>(cacheKey, cancellationToken);
+        if (cached != null)
+        {
+            return MapToResponse(cached);
+        }
 
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
+        var wallet = await _walletRepository.GetWalletByIdAsync(id, cancellationToken);
+        if (wallet == null) return null;
 
-		var amount = Prompts.PromptAmount("Amount to withdraw");
-		if (amount is null)
-			return;
+        await _cache.SetAsync(cacheKey, wallet, TimeSpan.FromMinutes(5), cancellationToken);
 
-		RunWalletOperation(() =>
-		{
-			_walletRepository.Withdraw(playerId.Value, currency.Value, amount.Value);
-			Console.WriteLine("Withdrawal successful.");
-		});
-	}
+        return MapToResponse(wallet);
+    }
 
-	public void BlockWallet()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+    public async Task DepositAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
+    {
+        await _walletRepository.DepositAsync(playerId, currency, amount, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
+    }
 
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
+    public async Task WithdrawAsync(int playerId, Currency currency, decimal amount, CancellationToken cancellationToken)
+    {
+        await _walletRepository.WithdrawAsync(playerId, currency, amount, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
+    }
 
-		RunWalletOperation(() =>
-		{
-			_walletRepository.Block(playerId.Value, currency.Value);
-			Console.WriteLine("Wallet blocked.");
-		});
-	}
+    public async Task BlockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
+    {
+        await _walletRepository.BlockAsync(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
+    }
 
-	public void UnblockWallet()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
+    public async Task UnblockAsync(int playerId, Currency currency, CancellationToken cancellationToken)
+    {
+        await _walletRepository.UnblockAsync(playerId, currency, cancellationToken);
+        await InvalidateCacheAsync(playerId, currency, cancellationToken);
+    }
 
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
+    private async Task InvalidateCacheAsync(int playerId, Currency currency, CancellationToken cancellationToken)
+    {
+        await _cache.RemoveAsync($"Wallets_Player_{playerId}", cancellationToken);
+        await _cache.RemoveAsync($"Wallet_{playerId}_{currency}", cancellationToken);
+    }
 
-		RunWalletOperation(() =>
-		{
-			_walletRepository.Unblock(playerId.Value, currency.Value);
-			Console.WriteLine("Wallet unblocked.");
-		});
-	}
-
-	public void UpdateWalletBalance()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
-
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
-
-		var newBalance = Prompts.PromptAmount("New balance");
-		if (newBalance is null)
-			return;
-
-		RunWalletOperation(() =>
-		{
-			_walletRepository.UpdateBalance(playerId.Value, currency.Value, newBalance.Value);
-			Console.WriteLine("Balance updated.");
-		});
-	}
-
-	public void ApplyFundsStrategy()
-	{
-		var playerId = Prompts.PromptPlayerId();
-		if (playerId is null)
-			return;
-
-		var currency = Prompts.PromptCurrency();
-		if (currency is null)
-			return;
-
-		var operation = Prompts.PromptFundsOperation();
-		if (operation is null)
-			return;
-
-		var amount = Prompts.PromptAmount("Amount");
-		if (amount is null)
-			return;
-
-		// Pick the strategy that matches the chosen operation (resolved from DI, no factory).
-		var strategy = _fundsStrategies[operation.Value];
-
-		RunWalletOperation(() =>
-		{
-			var wallet = _walletRepository.GetWallet(playerId.Value, currency.Value);
-			strategy.Execute(wallet, amount.Value);
-			_logger.LogInformation("Applied {Strategy} of {Amount} to player {PlayerId} {Currency} wallet (balance {Balance})",
-				strategy.GetType().Name, amount, playerId, currency, wallet.Balance);
-			Console.WriteLine($"{operation} operation applied.");
-		});
-	}
-
-	// Runs a wallet operation and turns any domain (WalletException) failure into a friendly message + log.
-	private void RunWalletOperation(Action operation)
-	{
-		try
-		{
-			operation();
-		}
-		catch (WalletException ex)
-		{
-			_logger.LogWarning(ex, "Wallet operation failed");
-			Console.WriteLine($"Error: {ex.Message}");
-		}
-	}
+    private static WalletResponse MapToResponse(Wallet wallet)
+    {
+        return new WalletResponse
+        {
+            Id = wallet.Id,
+            PlayerId = wallet.PlayerId,
+            Currency = wallet.Currency,
+            Balance = wallet.Balance,
+            IsBlocked = wallet.IsBlocked
+        };
+    }
 }
