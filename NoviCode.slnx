@@ -3,5 +3,6 @@
   <Project Path="WorldRank.Application/WorldRank.Application.csproj" />
   <Project Path="WorldRank.Console/WorldRank.Console.csproj" />
   <Project Path="WorldRank.Domain/WorldRank.Domain.csproj" />
+  <Project Path="WorldRank.Gateway/WorldRank.Gateway.csproj" Id="663a3844-08a3-480b-b8b3-5bd7ce835fe0" />
   <Project Path="WorldRank.Infrastructure/WorldRank.Infrastructure.csproj" />
 </Solution>

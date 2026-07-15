@@ -13,6 +13,8 @@ public partial class WorldRankDbContext : DbContext
     {
     }
 
+    public DbSet<CurrencyRates> CurrencyRates { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Player>(x =>
