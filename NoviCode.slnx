@@ -1,8 +1,6 @@
 <Solution>
-  <Project Path="WorldRank.API/WorldRank.API.csproj" Id="fc01a1e4-236f-4c1e-8389-d80ca43ac0a4" />
-  <Project Path="WorldRank.Application/WorldRank.Application.csproj" />
-  <Project Path="WorldRank.Console/WorldRank.Console.csproj" />
-  <Project Path="WorldRank.Domain/WorldRank.Domain.csproj" />
-  <Project Path="WorldRank.Gateway/WorldRank.Gateway.csproj" Id="663a3844-08a3-480b-b8b3-5bd7ce835fe0" />
-  <Project Path="WorldRank.Infrastructure/WorldRank.Infrastructure.csproj" />
+  <Project Path="NoviCode.Api/NoviCode.Api.csproj" />
+  <Project Path="NoviCode.Application/NoviCode.Application.csproj" />
+  <Project Path="NoviCode.Domain/NoviCode.Domain.csproj" />
+  <Project Path="NoviCode.Infrastructure/NoviCode.Infrastructure.csproj" />
 </Solution>
